@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Doner Management</title>
+<style>
+body { font-family: Arial; margin: 40px; }
+table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+th { background: #f2f2f2; }
+input, button { padding: 6px; margin: 4px; }
+button { cursor: pointer; }
+.error { color: red; margin-top: 10px; }
+</style>
+</head>
+
+<body>
+<h2>Doner Management System</h2>
+
+<h3>Add Doner</h3>
+<input id="name" placeholder="Name">
+<input id="meat" placeholder="Meat">
+<input id="price" type="number" placeholder="Price">
+<label>
+<input id="ketchup" type="checkbox" checked> Ketchup
+</label>
+<button onclick="addDoner()">Add</button>
+
+<div class="error" id="err"></div>
+
+<h3>Doner List</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Meat</th>
+<th>Price</th>
+<th>Ketchup</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+
+<script>
+const api = "http://127.0.0.1:5000/doners"
+
+function loadDoners() {
+    fetch(api)
+    .then(r => r.json())
+    .then(d => {
+        const t = document.getElementById("list")
+        t.innerHTML = ""
+        d.forEach(i => {
+            const r = document.createElement("tr")
+            r.innerHTML = `
+                <td>${i[0]}</td>
+                <td>${i[1]}</td>
+                <td>${i[2]}</td>
+                <td>${i[3]}</td>
+                <td>${i[4] ? "Yes" : "No"}</td>
+                <td>
+                    <button onclick="del(${i[0]})">Delete</button>
+                </td>
+            `
+            t.appendChild(r)
+        })
+    })
+}
+
+function addDoner() {
+    const name = document.getElementById("name").value
+    const meat = document.getElementById("meat").value
+    const price = parseInt(document.getElementById("price").value)
+    const ketchup = document.getElementById("ketchup").checked ? 1 : 0
+
+    if (!name || !meat || isNaN(price)) {
+        document.getElementById("err").innerText = "All fields required"
+        return
+    }
+
+    fetch(api, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, meat, price, ketchup })
+    }).then(r => {
+        if (!r.ok) throw "error"
+        document.getElementById("err").innerText = ""
+        loadDoners()
+    }).catch(() => {
+        document.getElementById("err").innerText = "Failed to add"
+    })
+}
+
+function del(id) {
+    fetch(api + "/" + id, { method: "DELETE" })
+    .then(() => loadDoners())
+}
+
+loadDoners()
+</script>
+</body>
+</html>
+
+
